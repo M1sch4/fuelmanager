@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fuel Station</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            color: white;
+            margin: 0;
+            padding: 0;
+            background: none;
+        }
+        #fuelUI {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 1000;
+        }
+        #fuelUI .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.7);
+            z-index: 0;
+        }
+        #fuelUI .main {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: #23272a;
+            border-radius: 12px;
+            padding: 32px 36px 28px 36px;
+            min-width: 340px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .fuel-types {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 18px;
+        }
+        .fuel-type {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 1;
+            transition: opacity 0.2s;
+        }
+        .fuel-type.disabled {
+            opacity: 0.4;
+        }
+        .fuel-type.selected {
+            border-bottom: 3px solid #4CAF50;
+        }
+        .fuel-type img {
+            width: 38px;
+            height: 38px;
+            margin-bottom: 4px;
+        }
+        .fuel-type .label {
+            font-size: 15px;
+            font-weight: bold;
+        }
+        .fuel-type .price {
+            font-size: 13px;
+            color: #4CAF50;
+        }
+        .input-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .input-row label {
+            margin-right: 8px;
+        }
+        .input-row input[type="number"] {
+            width: 70px;
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: none;
+            background: #2c2f33;
+            color: white;
+            font-size: 15px;
+        }
+        .price-row {
+            margin-bottom: 18px;
+            font-size: 16px;
+            color: #FFD700;
+            font-weight: bold;
+        }
+        .button-row {
+            display: flex;
+            gap: 18px;
+            width: 100%;
+            justify-content: center;
+        }
+        .button-row button {
+            padding: 10px 28px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .button-row .submit {
+            background: #4CAF50;
+            color: white;
+        }
+        .button-row .cancel {
+            background: #f44336;
+            color: white;
+        }
+        .button-row .submit:hover, .button-row .cancel:hover {
+            opacity: 0.85;
+        }
+        .station-name {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .station-owner {
+            font-size: 14px;
+            color: #4CAF50;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="fuelUI">
+        <div class="overlay"></div>
+        <div class="main">
+            <div class="station-name" id="stationName">Tankstelle</div>
+            <div class="station-owner" id="stationOwner"></div>
+            <div class="fuel-types">
+                <div class="fuel-type" id="type-benzin" data-type="benzin">
+                    <img src="zapf_benzin.png" alt="Benzin">
+                    <div class="label">Benzin</div>
+                    <div class="price" id="priceBenzin">$1.50/L</div>
+                </div>
+                <div class="fuel-type" id="type-diesel" data-type="diesel">
+                    <img src="zapf_diesel.png" alt="Diesel">
+                    <div class="label">Diesel</div>
+                    <div class="price" id="priceDiesel">$1.30/L</div>
+                </div>
+                <div class="fuel-type" id="type-elektro" data-type="elektro">
+                    <img src="zapf_elektro.png" alt="Elektro">
+                    <div class="label">Elektro</div>
+                    <div class="price" id="priceElektro">$0.80/L</div>
+                </div>
+            </div>
+            <div class="input-row">
+                <label for="liters">Liter:</label>
+                <input type="number" id="liters" min="1" max="100">
+            </div>
+            <div class="price-row" id="totalPrice">Preis: $0</div>
+            <div class="button-row">
+                <button class="cancel" id="cancel">Abbrechen</button>
+                <button class="submit" id="submit">Tanken</button>
+            </div>
+        </div>
+    </div>
+    <div id="priceModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; z-index:2000;">
+        <div class="overlay"></div>
+        <div class="main" style="min-width:340px; max-width:400px; background:#23272a; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.4); padding:32px 36px 28px 36px; display:flex; flex-direction:column; align-items:center; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);">
+            <div class="station-name" id="priceStationName" style="font-size:22px; font-weight:bold; margin-bottom:8px; text-align:center;">Preise ändern</div>
+            <div class="station-owner" id="priceStationOwner" style="font-size:14px; color:#4CAF50; margin-bottom:18px; text-align:center;"></div>
+            <div style="width:100%; background:#2c2f33; border-radius:8px; padding:18px 18px 10px 18px; margin-bottom:18px; display:flex; flex-direction:column; gap:12px;">
+                <div class="input-row" style="display:flex; align-items:center; justify-content:space-between;">
+                    <label for="priceBenzinInput" style="margin-right:8px;">Benzin ($/L):</label>
+                    <input type="number" id="priceBenzinInput" min="0.01" step="0.01" style="width:80px; padding:6px 8px; border-radius:4px; border:none; background:#23272a; color:white; font-size:15px; text-align:right;">
+                </div>
+                <div class="input-row" style="display:flex; align-items:center; justify-content:space-between;">
+                    <label for="priceDieselInput" style="margin-right:8px;">Diesel ($/L):</label>
+                    <input type="number" id="priceDieselInput" min="0.01" step="0.01" style="width:80px; padding:6px 8px; border-radius:4px; border:none; background:#23272a; color:white; font-size:15px; text-align:right;">
+                </div>
+                <div class="input-row" style="display:flex; align-items:center; justify-content:space-between;">
+                    <label for="priceElektroInput" style="margin-right:8px;">Elektro ($/L):</label>
+                    <input type="number" id="priceElektroInput" min="0.01" step="0.01" style="width:80px; padding:6px 8px; border-radius:4px; border:none; background:#23272a; color:white; font-size:15px; text-align:right;">
+                </div>
+            </div>
+            <div class="button-row" style="display:flex; gap:18px; width:100%; justify-content:center;">
+                <button class="cancel" id="cancelPrice" style="background:#f44336; color:white; padding:10px 28px; border:none; border-radius:5px; font-size:16px; font-weight:bold; cursor:pointer;">Abbrechen</button>
+                <button class="submit" id="submitPrice" style="background:#4CAF50; color:white; padding:10px 28px; border:none; border-radius:5px; font-size:16px; font-weight:bold; cursor:pointer;">Speichern</button>
+            </div>
+        </div>
+    </div>
+    <div id="paymentModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; z-index:3000;">
+        <div class="overlay"></div>
+        <div class="main" style="min-width:300px; max-width:340px; background:#23272a; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.4); padding:28px 32px 24px 32px; display:flex; flex-direction:column; align-items:center; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);">
+            <div style="font-size:20px; font-weight:bold; margin-bottom:18px; text-align:center;">Bezahlmethode wählen</div>
+            <div style="display:flex; gap:24px; margin-bottom:10px;">
+                <button id="payCash" style="background:#FFD700; color:#23272a; padding:10px 28px; border:none; border-radius:5px; font-size:16px; font-weight:bold; cursor:pointer;">Bar</button>
+                <button id="payBank" style="background:#4CAF50; color:white; padding:10px 28px; border:none; border-radius:5px; font-size:16px; font-weight:bold; cursor:pointer;">Karte</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        let selectedFuelType = null;
+        let currentFuel = 0;
+        let maxFuel = 100;
+        let priceBenzin = 1.5;
+        let priceDiesel = 1.3;
+        let priceElektro = 0.8;
+        let lastFuelType = null;
+
+        function updateTotalPrice() {
+            const liters = parseFloat(document.getElementById('liters').value) || 0;
+            let price = 0;
+            if (selectedFuelType === 'benzin') price = priceBenzin;
+            if (selectedFuelType === 'diesel') price = priceDiesel;
+            if (selectedFuelType === 'elektro') price = priceElektro;
+            document.getElementById('totalPrice').textContent = 'Preis: $' + (liters * price).toFixed(2);
+        }
+
+        function selectFuelType(type) {
+            selectedFuelType = type;
+            document.querySelectorAll('.fuel-type').forEach(el => {
+                el.classList.remove('selected');
+            });
+            document.getElementById('type-' + type).classList.add('selected');
+            updateTotalPrice();
+        }
+
+        document.getElementById('type-benzin').onclick = () => selectFuelType('benzin');
+        document.getElementById('type-diesel').onclick = () => selectFuelType('diesel');
+        document.getElementById('type-elektro').onclick = () => selectFuelType('elektro');
+        document.getElementById('liters').oninput = updateTotalPrice;
+
+        document.getElementById('submit').onclick = function() {
+            const liters = parseFloat(document.getElementById('liters').value);
+            if (selectedFuelType && liters && liters > 0 && liters <= maxFuel - currentFuel) {
+                // Zeige Payment-Modal
+                document.getElementById('paymentModal').style.display = 'block';
+            }
+        };
+        document.getElementById('cancel').onclick = function() {
+            fetch(`https://${GetParentResourceName()}/fuelmanager_cancel`, { method: 'POST' });
+            document.getElementById('fuelUI').style.display = 'none';
+        };
+
+        document.getElementById('payCash').onclick = function() {
+            sendFuelSubmit('cash');
+        };
+        document.getElementById('payBank').onclick = function() {
+            sendFuelSubmit('bank');
+        };
+        function sendFuelSubmit(method) {
+            const liters = parseFloat(document.getElementById('liters').value);
+            fetch(`https://${GetParentResourceName()}/fuelmanager_submit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fuelType: selectedFuelType,
+                    liters: liters,
+                    paymethod: method
+                })
+            });
+            document.getElementById('fuelUI').style.display = 'none';
+            document.getElementById('paymentModal').style.display = 'none';
+        }
+
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (data.action === 'open') {
+                document.getElementById('fuelUI').style.display = 'block';
+                document.getElementById('stationName').textContent = data.stationName || 'Tankstelle';
+                document.getElementById('stationOwner').textContent = data.isOwner ? 'Tankstelle' : 'Private Tankstelle';
+                priceBenzin = data.priceBenzin || 1.5;
+                priceDiesel = data.priceDiesel || 1.3;
+                priceElektro = data.priceElektro || 0.8;
+                document.getElementById('priceBenzin').textContent = `$${priceBenzin}/L`;
+                document.getElementById('priceDiesel').textContent = `$${priceDiesel}/L`;
+                document.getElementById('priceElektro').textContent = `$${priceElektro}/L`;
+                currentFuel = data.fuel || 0;
+                maxFuel = data.maxFuel || 100;
+                // Standardmäßig den maximal möglichen Wert vorausfüllen
+                const missing = Math.max(1, Math.floor((maxFuel - currentFuel) * 100) / 100);
+                document.getElementById('liters').value = missing;
+                document.getElementById('liters').max = missing;
+                // Auswahlmöglichkeiten anpassen
+                if (data.fuelType === 'elektro') {
+                    document.getElementById('type-benzin').classList.add('disabled');
+                    document.getElementById('type-diesel').classList.add('disabled');
+                    document.getElementById('type-elektro').classList.remove('disabled');
+                    document.getElementById('type-elektro').classList.add('selected');
+                } else if (data.fuelType === 'benzin') {
+                    document.getElementById('type-benzin').classList.remove('disabled');
+                    document.getElementById('type-diesel').classList.add('disabled');
+                    document.getElementById('type-elektro').classList.add('disabled');
+                    document.getElementById('type-benzin').classList.add('selected');
+                } else if (data.fuelType === 'diesel') {
+                    document.getElementById('type-benzin').classList.add('disabled');
+                    document.getElementById('type-diesel').classList.remove('disabled');
+                    document.getElementById('type-elektro').classList.add('disabled');
+                    document.getElementById('type-diesel').classList.add('selected');
+                }
+                updateTotalPrice();
+            }
+            if (data.action === 'close') {
+                document.getElementById('fuelUI').style.display = 'none';
+            }
+            if (data.action === 'openPriceModal') {
+                document.getElementById('priceModal').style.display = 'block';
+                document.getElementById('priceBenzinInput').value = data.priceBenzin || 1.5;
+                document.getElementById('priceDieselInput').value = data.priceDiesel || 1.3;
+                document.getElementById('priceElektroInput').value = data.priceElektro || 0.8;
+                document.getElementById('priceStationName').textContent = data.stationName || 'Preise ändern';
+                if (data.isOwner) {
+                    document.getElementById('priceStationOwner').textContent = 'Tankstelle';
+                } else {
+                    document.getElementById('priceStationOwner').textContent = 'Private Tankstelle';
+                }
+            }
+            if (data.action === 'closePriceModal') {
+                document.getElementById('priceModal').style.display = 'none';
+            }
+        });
+
+        document.getElementById('submitPrice').onclick = function() {
+            fetch(`https://${GetParentResourceName()}/setprices_submit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    benzin: parseFloat(document.getElementById('priceBenzinInput').value),
+                    diesel: parseFloat(document.getElementById('priceDieselInput').value),
+                    elektro: parseFloat(document.getElementById('priceElektroInput').value)
+                })
+            });
+            document.getElementById('priceModal').style.display = 'none';
+        };
+        document.getElementById('cancelPrice').onclick = function() {
+            fetch(`https://${GetParentResourceName()}/setprices_cancel`, { method: 'POST' });
+            document.getElementById('priceModal').style.display = 'none';
+        };
+    </script>
+</body>
+</html> 
